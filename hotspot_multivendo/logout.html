@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WiFiniMikay | Paused</title>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --card-border: #e5e7eb;
+            --primary: #2563eb;
+            --accent: #1d4ed8;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        body {
+            background-color: var(--bg-color);
+            min-height: 100vh; color: var(--text-main); display: flex; flex-direction: column; align-items: center; padding: 20px 15px 40px;
+        }
+        .container { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; }
+        .portal-header { text-align: center; padding: 10px 0; }
+        .portal-title { font-size: 1.6rem; font-weight: 800; }
+        .glass-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .status-badge.paused { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 30px; font-size: 0.75rem; font-weight: 700; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; margin-bottom: 14px; }
+        .timer-digits { font-family: monospace; font-size: 2.2rem; font-weight: 700; color: var(--text-main); margin: 10px 0 20px; }
+        .btn-resume { width: 100%; padding: 16px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; border-radius: 16px; font-size: 1.05rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="portal-header">
+        <img src="logo.png" alt="WiFiniMikay" style="width:88px;height:88px;border-radius:16px;margin-bottom:10px;object-fit:contain;">
+        <h1 class="portal-title">WiFiniMikay Network</h1>
+    </header>
+    <div class="glass-card">
+        <span class="status-badge paused">PAUSED / DISCONNECTED</span>
+        <div style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px;">Remaining Time</div>
+        <div class="timer-digits" id="pausedTime">$(session-time-left)</div>
+
+        <!-- One tap: logs straight back in with the saved time -->
+        <form name="login" action="$(link-login-only)" method="post" id="resumeForm">
+            <input type="hidden" name="username" value="$(mac)">
+            <input type="hidden" name="password" value="$(mac)">
+            <input type="hidden" name="dst" value="$(link-status)">
+            <button type="submit" class="btn-resume">
+                <span>▶️</span><span>RESUME / CONNECT</span>
+            </button>
+        </form>
+    </div>
+</div>
+<script>
+    // if the router sends no time value, show a friendly text instead of a blank
+    var el = document.getElementById("pausedTime");
+    if (el && el.textContent.trim() === "") el.textContent = "Saved";
+</script>
+</body>
+</html>

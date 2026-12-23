@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="refresh" content="2; url=$(link-status)">
+<title>Connected</title>
+</head>
+<body style="background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;padding:60px 16px 0;">
+<img src="logo.png" alt="WiFiniMikay" style="width:88px;height:88px;border-radius:16px;margin-bottom:14px;object-fit:contain;">
+<h2>Connected to Internet!</h2>
+<p style="color:#6b7280;margin-top:6px;">Redirecting...</p>
+<script>
+    setTimeout(function () { location.replace("$(link-status)"); }, 2500);
+</script>
+</body>
+</html>

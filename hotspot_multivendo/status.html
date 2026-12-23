@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WiFiniMikay | Status</title>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --card-border: #e5e7eb;
+            --primary: #2563eb;
+            --accent: #1d4ed8;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 15px 40px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .portal-header {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .portal-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .status-badge.active {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.15);
+            color: #047857;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .timer-box {
+            text-align: center;
+            padding: 10px 0 16px;
+        }
+
+        .timer-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .timer-digits {
+            font-family: monospace;
+            font-size: 2.3rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .btn-insert-coin {
+            width: 100%;
+            padding: 15px;
+            background: #16a34a;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-secondary-action {
+            background: #f3f4f6;
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .device-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-code {
+            font-family: monospace;
+            background: #f3f4f6;
+            padding: 3px 8px;
+            border-radius: 6px;
+            color: #111827;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="portal-header">
+            <img src="logo.png" alt="WiFiniMikay"
+                style="width:88px;height:88px;border-radius:16px;margin-bottom:10px;object-fit:contain;">
+            <h1 class="portal-title">WiFiniMikay Network</h1>
+        </header>
+        <div class="glass-card">
+            <div class="status-container">
+                <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">CONNECTION STATUS</span>
+                <span class="status-badge active">CONNECTED</span>
+            </div>
+            <div class="timer-box">
+                <div class="timer-label">Remaining Time</div>
+                <div class="timer-digits" id="statusTimer">$(session-time-left)</div>
+            </div>
+            <button type="button" class="btn-insert-coin" onclick="openStatusCoinModal()">
+                <span>🪙</span><span>ADD TIME / INSERT COIN</span>
+            </button>
+            <a href="$(link-logout)" class="btn-secondary-action">
+                <span>⏸️</span><span>DISCONNECT / PAUSE</span>
+            </a>
+        </div>
+        <div class="glass-card">
+            <div class="device-info">
+                <div class="info-row"><span>IP Address</span><span class="info-code">$(ip)</span></div>
+                <div class="info-row"><span>MAC Address</span><span class="info-code">$(mac)</span></div>
+                <div class="info-row"><span>Uptime</span><span class="info-code">$(uptime)</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logs the customer back in after the vendo has applied the new time -->
+    <form name="login" action="$(link-login-only)" method="post" style="display:none;" id="mtLoginForm">
+        <input type="hidden" name="username" value="$(mac)">
+        <input type="hidden" name="password" value="$(mac)">
+        <input type="hidden" name="dst" value="$(link-status)">
+    </form>
+
+    <div id="statusCoinModal"
+        style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;z-index:9999;padding:16px;">
+        <div
+            style="background:#fff;color:#111827;border-radius:20px;width:100%;max-width:380px;padding:24px;text-align:center;">
+            <h2 style="font-size:1.25rem;margin-bottom:6px;">Insert Coin Now</h2>
+            <p id="statusCoinMsg" style="font-size:0.85rem;color:#6b7280;margin-bottom:14px;">Connecting to coin slot...
+            </p>
+            <div style="background:#f3f4f6;border-radius:12px;padding:12px;margin-bottom:16px;">
+                <div style="font-size:0.75rem;color:#6b7280;">ADDED</div>
+                <div id="statusCoinAdded" style="font-size:1.8rem;font-weight:800;color:#16a34a;">₱0</div>
+            </div>
+            <button type="button" class="btn-secondary-action" onclick="closeStatusCoinModal()">Done / Close</button>
+        </div>
+    </div>
+
+    <script src="assets/js/config.js"></script>
+    <script>
+        var VENDO = (typeof multiVendoAddresses !== "undefined" && multiVendoAddresses.length > 0)
+            ? "http://" + multiVendoAddresses[0].vendoIp
+            : "http://10.0.0.254";
+        var CLIENT_MAC = "$(mac)";
+        var _scPoll = null;
+        var _scCredited = false;
+        var _scOpen = false;
+
+        function openStatusCoinModal() {
+            _scCredited = false;
+            _scOpen = true;
+            document.getElementById("statusCoinModal").style.display = "flex";
+            document.getElementById("statusCoinAdded").textContent = "₱0";
+            document.getElementById("statusCoinMsg").textContent = "Connecting to coin slot...";
+            clearInterval(_scPoll);
+
+            fetch(VENDO + "/start?mac=" + encodeURIComponent(CLIENT_MAC) + "&cur=" + (window._curSecs || 0))
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res.status !== "ok") {
+                        document.getElementById("statusCoinMsg").textContent = res.msg || "Slot error";
+                        return;
+                    }
+                    document.getElementById("statusCoinMsg").textContent = "Insert coin now!";
+                    // start polling only AFTER the slot is open so an old credit is never shown
+                    _scPoll = setInterval(function () {
+                        fetch(VENDO + "/status?mac=" + encodeURIComponent(CLIENT_MAC))
+                            .then(function (r) { return r.json(); })
+                            .then(function (d) {
+                                if (d && d.credited) {
+                                    _scCredited = true;
+                                    document.getElementById("statusCoinAdded").textContent = "₱" + d.pesos;
+                                    document.getElementById("statusCoinMsg").textContent =
+                                        "Coin received! Insert more or tap Done to apply your time.";
+                                }
+                            }).catch(function () { });
+                    }, 700);
+                })
+                .catch(function () { document.getElementById("statusCoinMsg").textContent = "Vendo unreachable"; });
+        }
+
+        function closeStatusCoinModal() {
+            clearInterval(_scPoll);
+            _scOpen = false;
+            document.getElementById("statusCoinModal").style.display = "none";
+            // always release the coin slot
+            fetch(VENDO + "/done").catch(function () { });
+            if (_scCredited) {
+                // the vendo ended the old session when it added the time; log in again to use the new total
+                setTimeout(function () { document.getElementById("mtLoginForm").submit(); }, 1500);
+            }
+        }
+
+        // refresh the displayed time once a minute, but never while the coin window is open
+        setInterval(function () { if (!_scOpen) location.reload(); }, 60000);
+    </script>
+    <script>
+        (function () {
+            var raw = "$(session-time-left)";
+            var secs = 0, m;
+            if ((m = raw.match(/(\d+)d/))) secs += parseInt(m[1], 10) * 86400;
+            if ((m = raw.match(/(\d+)h/))) secs += parseInt(m[1], 10) * 3600;
+            if ((m = raw.match(/(\d+)m/))) secs += parseInt(m[1], 10) * 60;
+            if ((m = raw.match(/(\d+)s/))) secs += parseInt(m[1], 10);
+            if (secs <= 0 && raw.indexOf(":") >= 0) {
+                var parts = raw.split(":").map(Number);
+                if (parts.length === 4) secs = parts[0] * 86400 + parts[1] * 3600 + parts[2] * 60 + parts[3];
+                else if (parts.length === 3) secs = parts[0] * 3600 + parts[1] * 60 + parts[2];
+                else if (parts.length === 2) secs = parts[0] * 60 + parts[1];
+            }
+            var el = document.getElementById("statusTimer");
+            function render() {
+                var d = Math.floor(secs / 86400);
+                var h = Math.floor((secs % 86400) / 3600);
+                var mn = Math.floor((secs % 3600) / 60);
+                var s = secs % 60;
+                el.textContent = String(d).padStart(2, '0') + ":" + String(h).padStart(2, '0') + ":" + String(mn).padStart(2, '0') + ":" + String(s).padStart(2, '0');
+            }
+            if (secs > 0 && el) {
+                window._curSecs = secs;
+                render();
+                setInterval(function () { if (secs > 0) { secs--; window._curSecs = secs; render(); } }, 1000);
+            }
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WiFiniMikay | Captive Portal</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M16 28c9-9 23-9 32 0M22 35c6-6 14-6 20 0M28 42c2-2 6-2 8 0' stroke='%23fff' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='32' cy='48' r='3' fill='%2322c55e'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --card-border: #e5e7eb;
+            --primary: #2563eb;
+            --primary-glow: rgba(37, 99, 235, 0.2);
+            --accent: #1d4ed8;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 15px 40px;
+        }
+
+        .container { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; }
+        .portal-header { text-align: center; padding: 10px 0; }
+        .portal-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); }
+        .portal-subtitle { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .status-container { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 12px; border-radius: 30px;
+            font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .status-badge.active { background: rgba(16, 185, 129, 0.15); color: #047857; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .status-badge.expired { background: rgba(239, 68, 68, 0.12); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background-color: currentColor; animation: pulse-ring 1.5s infinite; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.5; }
+            100% { transform: scale(0.95); opacity: 1; }
+        }
+
+        .timer-box { text-align: center; padding: 10px 0 16px; }
+        .timer-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 6px; }
+        .timer-digits { font-family: monospace; font-size: 2.5rem; font-weight: 700; letter-spacing: 1px; color: var(--text-main); }
+
+        .btn-insert-coin {
+            width: 100%; padding: 15px;
+            background: linear-gradient(135deg, #22c55e, #15803d);
+            color: #fff; border: 1.5px solid #16a34a; border-radius: 12px;
+            font-size: 1.05rem; font-weight: 700; letter-spacing: 0.5px; cursor: pointer;
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn-insert-coin:hover, .btn-insert-coin:active { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(22, 163, 74, 0.4); }
+
+        .btn-secondary-action {
+            background: #f9fafb; border: 1px solid var(--card-border); color: var(--text-main);
+            padding: 12px; border-radius: 12px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+            width: 100%; transition: background 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-secondary-action:hover { background: #f3f4f6; }
+
+        .rates-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+        .rate-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 6px; text-align: center; }
+        .rate-price { font-size: 1rem; font-weight: 800; color: var(--primary); }
+        .rate-time { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+
+        .device-info { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; color: var(--text-muted); }
+        .info-row { display: flex; justify-content: space-between; align-items: center; }
+        .info-code { font-family: monospace; background: #f3f4f6; padding: 3px 8px; border-radius: 6px; color: #111827; }
+
+        .coin-modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: none; align-items: center; justify-content: center;
+            z-index: 9999; padding: 16px;
+        }
+        .coin-modal {
+            background: #ffffff; color: #111827; border: 1px solid #e5e7eb; border-radius: 20px;
+            width: 100%; max-width: 400px; padding: 24px; text-align: center;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+        }
+        .modal-timer-circle {
+            width: 76px; height: 76px; border-radius: 50%;
+            background: #eff6ff; border: 3px solid var(--primary);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-family: monospace; font-size: 1.7rem; font-weight: 700; color: var(--primary);
+            margin-bottom: 14px;
+        }
+        .live-amount-box { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; margin: 16px 0; }
+        .live-amount-val { font-size: 2.2rem; font-weight: 800; color: #16a34a; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="portal-header">
+        <img src="logo.png" alt="WiFiniMikay" style="width:88px;height:88px;border-radius:16px;margin-bottom:10px;object-fit:contain;">
+        <h1 class="portal-title">WiFiniMikay Network</h1>
+        <p class="portal-subtitle">Fast, Reliable, Coin-Operated High-Speed Internet</p>
+    </header>
+
+    <div class="glass-card">
+        <div class="status-container">
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">CONNECTION STATUS</span>
+            <span id="client-status-badge" class="status-badge expired">
+                <span class="pulse-dot"></span>
+                <span id="client-status-text">DISCONNECTED</span>
+            </span>
+        </div>
+
+        <div class="timer-box">
+            <div class="timer-label">Remaining Time</div>
+            <div class="timer-digits" id="timer-display">00:00:00</div>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <label for="vendoSelect" style="display:block;font-size:0.75rem;font-weight:700;color:var(--text-muted);margin-bottom:4px;">SELECT VENDO</label>
+            <select id="vendoSelect" onchange="WFM_VENDO='http://'+this.value;loadRates();" style="width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--card-border);background:#f9fafb;color:var(--text-main);font-size:0.95rem;font-weight:600;"></select>
+        </div>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button id="btn-insert-coin" class="btn-insert-coin" onclick="openInsertCoinModal()">
+                <span>🪙</span>
+                <span>INSERT COIN</span>
+            </button>
+        </div>
+        <button type="button" class="btn-secondary-action" style="margin-bottom: 10px; border: 1.5px solid #2563eb; color: #2563eb; background: #eff6ff;" onclick="document.getElementById('ratesModal').style.display='flex';">
+            <span>🏷️</span>
+            <span>VIEW WIFI RATES</span>
+        </button>
+        <div id="mtError" style="color:#b91c1c;font-size:0.85rem;text-align:center;margin-bottom:8px;">$(if error)$(error)$(endif)</div>
+        <!-- Always visible: a customer who still has saved time can connect without inserting a coin -->
+        <button id="btn-connect-now" class="btn-secondary-action" style="margin-bottom: 12px; background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.5); color: #047857;" onclick="document.getElementById('mtLoginForm').submit();">
+            <span>⚡</span>
+            <span>CONNECT TO INTERNET</span>
+        </button>
+
+        <form name="login" action="$(link-login-only)" method="post" style="display:none;" id="mtLoginForm">
+            <input type="hidden" name="username" value="$(mac)">
+            <input type="hidden" name="password" value="$(mac)">
+            <input type="hidden" name="dst" value="$(link-orig)">
+            <input type="hidden" name="popup" value="true">
+        </form>
+    </div>
+
+    <div class="glass-card">
+        <div class="device-info">
+            <div class="info-row">
+                <span>IP Address</span>
+                <span class="info-code">$(ip)</span>
+            </div>
+            <div class="info-row">
+                <span>MAC Address</span>
+                <span class="info-code">$(mac)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rates Modal -->
+<div id="ratesModal" class="coin-modal-overlay">
+    <div class="coin-modal" style="position:relative;">
+        <button type="button" onclick="document.getElementById('ratesModal').style.display='none';" style="position:absolute;top:14px;right:14px;background:none;border:none;font-size:1.2rem;color:#6b7280;cursor:pointer;">✕</button>
+        <h2 style="font-size: 1.2rem; margin-bottom: 10px;">WiFi Rates</h2>
+        <div id="ratesGrid" class="rates-grid" style="margin-bottom: 16px;">
+            <div class="rate-item"><div class="rate-price">Loading...</div></div>
+        </div>
+        <button class="btn-secondary-action" onclick="document.getElementById('ratesModal').style.display='none';">Close</button>
+    </div>
+</div>
+
+<!-- Insert Coin Modal -->
+<div id="coinModal" class="coin-modal-overlay">
+    <div class="coin-modal">
+        <div class="modal-timer-circle" id="modalCountdown">30</div>
+        <h2 style="font-size: 1.3rem; margin-bottom: 6px;">Insert Coin Now</h2>
+        <p id="coinModalStatus" style="font-size: 0.85rem; color: var(--text-muted);">Waiting for coin...</p>
+
+        <div class="live-amount-box">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Your Total Time</div>
+            <div class="live-amount-val" id="modalTimeCredited">00:00:00</div>
+        </div>
+
+        <button class="btn-secondary-action" onclick="closeInsertCoinModal()">Done / Close</button>
+    </div>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script>
+    var VENDOS = [
+        { name: "Vendo 1 - Main", ip: "10.0.0.254" },
+        { name: "Vendo 2 - Gate", ip: "10.0.0.253" }
+    ];
+    var WFM_API = "https://wifinimikay.org/vendo_api";
+    var WFM_KEY = "WFM_753FEF4AFE57";
+    var WFM_VENDO = "http://" + VENDOS[0].ip;
+    (function initVendos() {
+        var sel = document.getElementById("vendoSelect");
+        if (!sel) return;
+        sel.innerHTML = VENDOS.map(function(v) {
+            return '<option value="' + v.ip + '">' + v.name + '</option>';
+        }).join("");
+        WFM_VENDO = "http://" + sel.value;
+    })();
+    var CLIENT_MAC = "$(mac)";
+    var coinPollTimer = null;
+    var countdownTimer = null;
+    var secondsLeft = 30;
+    var remaining = 0;
+    var lastServerRem = 0;
+    var tickTimer = null;
+    var lastPesos = 0;
+    var slotStarted = false;
+    var loggingIn = false;
+
+    function renderTime() {
+        document.getElementById("timer-display").textContent = formatTime(remaining);
+    }
+
+    function startTick() {
+        clearInterval(tickTimer);
+        tickTimer = setInterval(function () {
+            if (remaining > 0) {
+                remaining--;
+                renderTime();
+            }
+        }, 1000);
+    }
+
+    function formatTime(secs) {
+        secs = Math.max(0, parseInt(secs || 0, 10));
+        var h = Math.floor(secs / 3600);
+        var m = Math.floor((secs % 3600) / 60);
+        var s = secs % 60;
+        return String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0') + ":" + String(s).padStart(2, '0');
+    }
+
+    function formatRate(secs) {
+        secs = parseInt(secs || 0, 10);
+        if (secs >= 3600 && secs % 3600 === 0) return (secs / 3600) + (secs === 3600 ? " hour" : " hours");
+        if (secs >= 60 && secs % 60 === 0) return (secs / 60) + (secs === 60 ? " min" : " mins");
+        return formatTime(secs);
+    }
+
+    function renderRatesList(data) {
+        var grid = document.getElementById("ratesGrid");
+        if (!data || !data.rates || data.rates.length === 0) {
+            grid.innerHTML = '<div class="rate-item"><div class="rate-price">₱1</div><div class="rate-time">6 mins</div></div>';
+            return;
+        }
+        grid.innerHTML = data.rates.map(function(rate) {
+            var label = rate.label || formatRate(rate.seconds);
+            return '<div class="rate-item"><div class="rate-price">₱' + rate.pesos + '</div><div class="rate-time">' + label + '</div></div>';
+        }).join("");
+    }
+
+    function loadRates() {
+        fetch(WFM_API + "?action=rates&key=" + encodeURIComponent(WFM_KEY))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data && data.rates && data.rates.length) { renderRatesList(data); }
+                else { throw new Error("no cloud rates"); }
+            })
+            .catch(function() {
+                fetch(WFM_VENDO + "/api/rates")
+                    .then(function(r) { return r.json(); })
+                    .then(renderRatesList)
+                    .catch(function() { renderRatesList(null); });
+            });
+    }
+
+    function pollVendoStatus() {
+        fetch(WFM_VENDO + "/status?mac=" + encodeURIComponent(CLIENT_MAC))
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && d.credited) {
+                    window.coinCreditedInModal = true;
+                    if (d.pesos !== lastPesos) {
+                        // another coin arrived: give the customer a fresh 30 seconds
+                        lastPesos = d.pesos;
+                        secondsLeft = 30;
+                        document.getElementById("modalCountdown").textContent = secondsLeft;
+                    }
+                    var total = parseInt(d.total || 0, 10);
+                    if (total > 0) {
+                        document.getElementById("modalTimeCredited").textContent = formatTime(total);
+                        remaining = total;
+                        renderTime();
+                    } else {
+                        document.getElementById("modalTimeCredited").textContent = "₱" + d.pesos + " Credited";
+                    }
+                    document.getElementById("coinModalStatus").textContent = "Coin received! Insert more or tap Done to connect.";
+                }
+            })
+            .catch(function() {});
+    }
+
+    function checkStatus() {
+        fetch(WFM_API + "?action=status&key=" + encodeURIComponent(WFM_KEY) + "&mac=" + encodeURIComponent(CLIENT_MAC))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var hasMtError = document.getElementById("mtError").textContent.trim().length > 0;
+                if (data && data.remaining_seconds > 0 && !hasMtError) {
+                    var serverRem = parseInt(data.remaining_seconds, 10);
+                    if (serverRem !== lastServerRem) {
+                        lastServerRem = serverRem;
+                        remaining = serverRem;
+                        renderTime();
+                        startTick();
+                    }
+                    document.getElementById("client-status-badge").className = "status-badge active";
+                    document.getElementById("client-status-text").textContent = "CONNECTED";
+                }
+            })
+            .catch(function() {});
+    }
+
+    function startCountdown() {
+        clearInterval(countdownTimer);
+        countdownTimer = setInterval(function() {
+            secondsLeft--;
+            document.getElementById("modalCountdown").textContent = Math.max(0, secondsLeft);
+            if (secondsLeft <= 0) {
+                closeInsertCoinModal();
+            }
+        }, 1000);
+    }
+
+    function openInsertCoinModal() {
+        window.coinCreditedInModal = false;
+        lastPesos = 0;
+        slotStarted = false;
+        loggingIn = false;
+        clearInterval(coinPollTimer);
+        clearInterval(countdownTimer);
+        document.getElementById("coinModal").style.display = "flex";
+        document.getElementById("coinModalStatus").textContent = "Connecting to coin slot...";
+        document.getElementById("modalTimeCredited").textContent = "00:00:00";
+        secondsLeft = 30;
+        document.getElementById("modalCountdown").textContent = secondsLeft;
+
+        var ctrl = new AbortController();
+        // the vendo can be busy syncing for a few seconds, so allow it time to answer
+        var startTimeout = setTimeout(function() { ctrl.abort(); }, 12000);
+        fetch(WFM_VENDO + "/start?mac=" + encodeURIComponent(CLIENT_MAC), { signal: ctrl.signal })
+            .then(function(r) { clearTimeout(startTimeout); return r.json(); })
+            .then(function(res) {
+                if (res.status === "ok") {
+                    slotStarted = true;
+                    document.getElementById("coinModalStatus").textContent = "Insert coin now!";
+                    // poll and count down only once the slot is really open
+                    coinPollTimer = setInterval(pollVendoStatus, 600);
+                    startCountdown();
+                } else {
+                    document.getElementById("coinModalStatus").textContent = res.msg || "Slot error";
+                }
+            })
+            .catch(function() {
+                clearTimeout(startTimeout);
+                document.getElementById("coinModalStatus").textContent = "Vendo is offline / unreachable";
+            });
+    }
+
+    function closeInsertCoinModal() {
+        clearInterval(coinPollTimer);
+        clearInterval(countdownTimer);
+        if (slotStarted) {
+            slotStarted = false;
+            fetch(WFM_VENDO + "/done").catch(function() {}); // always release the coin slot
+        }
+        if (window.coinCreditedInModal) {
+            if (loggingIn) return;
+            loggingIn = true;
+            document.getElementById("coinModalStatus").textContent = "Connecting to internet...";
+            setTimeout(function() {
+                document.getElementById("mtLoginForm").submit();
+            }, 1500);
+            return;
+        }
+        document.getElementById("coinModal").style.display = "none";
+        checkStatus();
+    }
+
+    loadRates();
+    checkStatus();
+    setInterval(checkStatus, 10000);
+</script>
+</body>
+</html>
