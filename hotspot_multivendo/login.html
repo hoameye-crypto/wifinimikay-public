@@ -166,6 +166,12 @@
             <span>CONNECT TO INTERNET</span>
         </button>
 
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input type="text" id="voucherCode" placeholder="Enter Voucher Code (e.g. WFM-123456)" style="flex:1;padding:11px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:0.9rem;text-transform:uppercase;">
+            <button type="button" onclick="redeemVoucher()" style="padding:11px 16px;border-radius:10px;border:none;background:#0f172a;color:#fff;font-weight:700;cursor:pointer;">Redeem</button>
+        </div>
+        <div id="voucherMsg" style="font-size:0.82rem;text-align:center;margin-bottom:8px;"></div>
+
         <form name="login" action="$(link-login-only)" method="post" style="display:none;" id="mtLoginForm">
             <input type="hidden" name="username" value="$(mac)">
             <input type="hidden" name="password" value="$(mac)">
@@ -415,6 +421,30 @@
     loadRates();
     checkStatus();
     setInterval(checkStatus, 10000);
+    async function redeemVoucher() {
+        var code = document.getElementById("voucherCode").value.trim().toUpperCase();
+        var msg = document.getElementById("voucherMsg");
+        if (!code) { msg.style.color = "#b91c1c"; msg.textContent = "Please enter a voucher code."; return; }
+        msg.style.color = "#0369a1"; msg.textContent = "Redeeming voucher...";
+        try {
+            var res = await fetch(WFM_API + "?action=redeem_voucher&key=" + encodeURIComponent(WFM_KEY) + "&mac=" + encodeURIComponent(CLIENT_MAC) + "&code=" + encodeURIComponent(code));
+            var data = await res.json();
+            if (data.status === "ok") {
+                msg.style.color = "#047857";
+                msg.textContent = "Redeemed! Connecting...";
+                var f = document.getElementById("mtLoginForm");
+                f.querySelector('input[name="username"]').value = code;
+                f.querySelector('input[name="password"]').value = code;
+                setTimeout(function() { f.submit(); }, 800);
+            } else {
+                msg.style.color = "#b91c1c";
+                msg.textContent = data.msg || "Invalid voucher";
+            }
+        } catch (e) {
+            msg.style.color = "#b91c1c";
+            msg.textContent = "Network error. Try again.";
+        }
+    }
 </script>
 </body>
 </html>
