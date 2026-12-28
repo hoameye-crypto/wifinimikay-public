@@ -40,7 +40,7 @@
         <div class="timer-digits" id="pausedTime">$(session-time-left)</div>
 
         <!-- One tap: logs straight back in with the saved time -->
-        <form name="login" action="$(link-login-only)" method="post" id="resumeForm">
+        <form name="login" action="$(link-login-only)" method="post" id="resumeForm" style="display:none;">
             <input type="hidden" name="username" value="$(mac)">
             <input type="hidden" name="password" value="$(mac)">
             <input type="hidden" name="dst" value="$(link-status)">
@@ -48,12 +48,20 @@
                 <span>▶️</span><span>RESUME / CONNECT</span>
             </button>
         </form>
+        <a id="toLogin" href="$(link-login)" class="btn-resume" style="display:none;text-decoration:none;">CHECK MY TIME / INSERT COIN</a>
     </div>
 </div>
 <script>
     // if the router sends no time value, show a friendly text instead of a blank
     var el = document.getElementById("pausedTime");
-    if (el && el.textContent.trim() === "") el.textContent = "Saved";
+    var left = el ? el.textContent.trim() : "";
+    // RESUME only when there is time left. If the router gives no value, the login page checks it with the router.
+    if (left !== "" && /[1-9]/.test(left)) {
+        document.getElementById("resumeForm").style.display = "block";
+    } else {
+        if (el) el.textContent = left === "" ? "" : "No time left";
+        document.getElementById("toLogin").style.display = "block";
+    }
 </script>
 </body>
 </html>

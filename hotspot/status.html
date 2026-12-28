@@ -180,6 +180,11 @@
                 <span>⏸️</span><span>DISCONNECT / PAUSE</span>
             </a>
         </div>
+        <div id="codeCard" class="glass-card" style="display:none;text-align:center;">
+            <div style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">YOUR TIME CODE</div>
+            <div id="codeText" style="font-family:monospace;font-size:1.6rem;font-weight:800;letter-spacing:3px;color:#1d4ed8;"></div>
+            <div style="font-size:0.78rem;color:var(--text-muted);">Screenshot this. If your saved time disappears, enter this code on the login page. Do not share it.</div>
+        </div>
         <div class="glass-card">
             <div class="device-info">
                 <div class="info-row"><span>IP Address</span><span class="info-code">$(ip)</span></div>
@@ -213,10 +218,36 @@
 
     <script src="assets/js/config.js"></script>
     <script>
-        var VENDO = (typeof multiVendoAddresses !== "undefined" && multiVendoAddresses.length > 0)
-            ? "http://" + multiVendoAddresses[0].vendoIp
-            : "http://10.0.0.254";
+        // Vendo address comes from assets/js/config.js
+        var VENDO = "http://" + (window.WFM_CONFIG ? WFM_CONFIG.vendoIp : "10.0.0.254");
         var CLIENT_MAC = "$(mac)";
+        // The time code is kept in two places, because some phones' login windows forget one of them.
+        function saveCode(c) {
+            if (!/^[A-Z2-9]{6}$/.test(c || "")) return;
+            try { localStorage.setItem("wfm_code", c); } catch (e) { }
+            document.cookie = "wfm_code=" + c + "; max-age=31536000; path=/";
+        }
+        function loadCode() {
+            var c = "";
+            try { c = localStorage.getItem("wfm_code") || ""; } catch (e) { }
+            if (!c) { var m = document.cookie.match(/wfm_code=([A-Z2-9]{6})/); if (m) c = m[1]; }
+            return c;
+        }
+        function showCode() {
+            var c = loadCode();
+            document.getElementById("codeText").textContent = c;
+            document.getElementById("codeCard").style.display = (c && "$(username)" === CLIENT_MAC) ? "block" : "none";
+        }
+        // a voucher used while the website was down: tell the cloud now, so the sale is counted
+        (function () {
+            var CFG = window.WFM_CONFIG || {}, v = null;
+            try { v = localStorage.getItem("wfm_voucher_report"); } catch (e) { }
+            if (!v || !CFG.apiUrl) return;
+            if ("$(username)".toUpperCase() !== v) return;      // the router did not accept that voucher
+            fetch(CFG.apiUrl + "?action=redeem_voucher&key=" + encodeURIComponent(CFG.portalKey) + "&mac=" + encodeURIComponent(CLIENT_MAC) + "&code=" + encodeURIComponent(v))
+                .then(function (r) { if (r.status < 500) localStorage.removeItem("wfm_voucher_report"); })
+                .catch(function () { });
+        })();
         var _scPoll = null;
         var _scCredited = false;
         var _scOpen = false;
@@ -244,6 +275,7 @@
                             .then(function (d) {
                                 if (d && d.credited) {
                                     _scCredited = true;
+                                    if (d.code) { saveCode(d.code); showCode(); }
                                     document.getElementById("statusCoinAdded").textContent = "₱" + d.pesos;
                                     document.getElementById("statusCoinMsg").textContent =
                                         "Coin received! Insert more or tap Done to apply your time.";
@@ -259,13 +291,14 @@
             _scOpen = false;
             document.getElementById("statusCoinModal").style.display = "none";
             // always release the coin slot
-            fetch(VENDO + "/done").catch(function () { });
+            fetch(VENDO + "/done?mac=" + encodeURIComponent(CLIENT_MAC)).catch(function () { });
             if (_scCredited) {
                 // the vendo ended the old session when it added the time; log in again to use the new total
-                setTimeout(function () { document.getElementById("mtLoginForm").submit(); }, 1500);
+                setTimeout(function () { document.getElementById("mtLoginForm").submit(); }, 2000);
             }
         }
 
+        showCode();
         // refresh the displayed time once a minute, but never while the coin window is open
         setInterval(function () { if (!_scOpen) location.reload(); }, 60000);
     </script>
