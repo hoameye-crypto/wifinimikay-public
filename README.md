@@ -25,7 +25,7 @@
 
 ## 4. Quick Setup
 
-1. **Flash NodeMCU**: Download `WiFiniMikayFlasher.exe` (`V1.1`), select your COM port, and click **Flash Now**. Copy the **NodeMCU MAC** shown.
+1. **Flash NodeMCU**: Download `WiFiniMikayFlasher.exe` (`V1.6.9`), select your COM port, and click **Flash Now**. Copy the **NodeMCU MAC** shown.
 2. **Connect WiFi**: Connect to **`WiFiniMikay-Setup`** (password: `12345678`), open `http://192.168.4.1/config` (`admin` / `admin`), select your Hotspot SSID, paste your **API Key**, and click **Save & Reboot**.
 
 ![NodeMCU Admin Login](docs/nodemcu-login.png)
